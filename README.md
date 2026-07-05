@@ -43,9 +43,12 @@ After editing a skill in the source clone:
 3. `git push`.
 4. Pull it into the runtime:
    ```sh
-   claude plugin update kelvin
+   claude plugin marketplace update kelvin   # refresh the catalog first
+   claude plugin update kelvin@kelvin         # note: the @marketplace form is required
    ```
-   (or, inside Claude Code, `/plugin marketplace update` then update the plugin).
+   (or, inside Claude Code, `/plugin marketplace update` then update the plugin). Restart
+   the session to apply. Plain `claude plugin update kelvin` fails with "not found" — use
+   `kelvin@kelvin`.
 
 ## Editing & adding skills — the two-copy model
 
@@ -57,7 +60,7 @@ There are two copies of every skill and it matters which you touch:
   is what actually loads in sessions. Never hand-edit it; it gets overwritten on update.
 
 **Modify a skill:** edit its `SKILL.md` in the source repo, bump the version (both
-manifests), push, `claude plugin update kelvin`.
+manifests), push, `claude plugin marketplace update kelvin` then `claude plugin update kelvin@kelvin`.
 
 **Add a new skill:** create `plugins/kelvin/skills/<name>/SKILL.md`. Skills are
 **auto-discovered** from the skills dir — you do **not** need to edit `marketplace.json`
