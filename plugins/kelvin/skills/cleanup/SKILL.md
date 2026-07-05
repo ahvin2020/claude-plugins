@@ -50,7 +50,8 @@ Phase 0. Each agent hunts, with **file:line evidence**, ranked high/medium/low:
 - **Misplaced code** — wrong layer (a lower layer importing a higher one is an inversion), shared code
   buried in a route/page/leaf folder, helpers that belong in a shared lib.
 - **Dead code** — unused exports/components/endpoints. Cross-check against ALL callers (routes vs
-  frontend api client, tests, scripts) before calling anything dead.
+  frontend api client, tests, scripts, **and `.claude/hooks/`** — a file "disabled" in config can
+  still be invoked by a hook) before calling anything dead.
 - **Invariant drift** — anything that violates the guardrails from Phase 0.5, or a single-source-of-truth
   value that has drifted between copies.
 - If a DOE chain exists: **broken cross-references** (command → missing directive/orchestrator;
@@ -66,8 +67,16 @@ Synthesize the agent findings into **one prioritized, numbered report**, grouped
 verdicts, (4) misplaced/dead code, (5) hygiene quick wins, (6) what came back clean. For each item give
 file:line evidence and the proposed fix. Propose an attack order.
 
-**Verify audit claims against the code yourself before trusting them** — audit findings are leads, not
-facts. Then **STOP and wait for the user's go-ahead.** Do not change any code yet. (Only skip the stop
+**Verify audit claims against the code yourself before trusting them — this is the whole game.** Audit
+findings (especially "dead code") are *leads, not facts*; a single verification pass has turned a claimed
+"thousands of lines of dead code" into **zero safe deletions**. Before any finding enters a fix tranche:
+- **grep the symbol/filename repo-wide and READ the hits** — a match may be a **field-name collision**
+  (e.g. a JSON key with the same string), not a real reference.
+- check **live tests** and **hook references** (`.claude/hooks/`).
+- check **git tracked-vs-untracked** (`git status`): a new/untracked unreferenced file is usually
+  *just-added-not-yet-wired* → **keep + flag**, NOT legacy cruft to delete.
+Downgrade or drop any finding that doesn't survive; state what you observed, not what the audit claimed.
+Then **STOP and wait for the user's go-ahead.** Do not change any code yet. (Only skip the stop
 if the user already said "fix it"/"do it" in the same breath — and even then, destructive deletions
 still get a confirm, see Phase 3.)
 
@@ -101,3 +110,7 @@ waves with TodoWrite.
 2. Review the whole working-tree diff — you are the reviewer of record, the subagents are not.
 3. Report: what changed per finding, test/build results, any user-visible change, and a suggested
    commit split. Leave everything staged/uncommitted unless the user asked you to commit.
+
+**Sync-folder caution:** if the repo lives under a syncing folder (Dropbox / Synology / iCloud), a
+background sync can write to it mid-run — re-verify persistence after edits, and if a green test flips
+red with no local change of yours, check file mtimes before blaming the refactor.
