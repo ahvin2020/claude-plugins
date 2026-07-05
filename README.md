@@ -1,19 +1,19 @@
-# kelvin — personal Claude Code plugin
+# session-kit — session-lifecycle & hygiene skills for Claude Code
 
-A private Claude Code plugin marketplace bundling four generic, self-adapting
+A Claude Code plugin marketplace bundling four generic, self-adapting
 session/config skills that work in **any** project with zero per-project config:
 
 | Skill | Invoke | What it does |
 |---|---|---|
-| **dream** | `/kelvin:dream` | Config hygiene — consolidate + prune always-loaded context (memory, rules, CLAUDE.md, DOE cross-refs). Propose-then-confirm. |
-| **reflect** | `/kelvin:reflect` | Capture durable session learnings into project memory, mirroring the repo's existing memory convention. Propose-then-confirm. |
-| **handoff** | `/kelvin:handoff` | Write a dated `SESSION_HANDOFF` doc (git-driven, honest) for the next session. |
-| **cleanup** | `/kelvin:cleanup` | Maintainability sweep — infer layout + test/build cmd, read-only audit, prioritized report, then apply only confirmed behavior-preserving fixes. |
+| **dream** | `/session-kit:dream` | Config hygiene — consolidate + prune always-loaded context (memory, rules, CLAUDE.md, DOE cross-refs). Propose-then-confirm. |
+| **reflect** | `/session-kit:reflect` | Capture durable session learnings into project memory, mirroring the repo's existing memory convention. Propose-then-confirm. |
+| **handoff** | `/session-kit:handoff` | Write a dated `SESSION_HANDOFF` doc (git-driven, honest) for the next session. |
+| **cleanup** | `/session-kit:cleanup` | Maintainability sweep — infer layout + test/build cmd, read-only audit, prioritized report, then apply only confirmed behavior-preserving fixes. |
 
-Marketplace name: `kelvin`. Plugin name: `kelvin`. So the install target is
-`kelvin@kelvin` and skills invoke as `/kelvin:dream`, `/kelvin:reflect`, etc. All four
-are also model-invoked from their `description:` trigger cues (e.g. saying "let's do a
-handoff" fires `handoff`).
+Marketplace name: `session-kit`. Plugin name: `session-kit`. So the install target is
+`session-kit@session-kit` and skills invoke as `/session-kit:dream`, `/session-kit:reflect`,
+etc. All four are also model-invoked from their `description:` trigger cues (e.g. saying
+"let's do a handoff" fires `handoff`).
 
 ---
 
@@ -21,11 +21,15 @@ handoff" fires `handoff`).
 
 ```sh
 claude plugin marketplace add ahvin2020/claude-plugins
-claude plugin install kelvin@kelvin
+claude plugin install session-kit@session-kit
 ```
 
 That's it — the skills are now available in every project. The plugin is fetched into
 Claude Code's own runtime cache; you do **not** need a local clone to use it.
+
+Anyone can install with the same two commands above. If you fork this repo, point the
+marketplace `add` at your own fork slug (`<your-user>/claude-plugins`) instead of
+`ahvin2020/claude-plugins`.
 
 An editable-source clone is **optional**, only needed if you want to edit the skills:
 
@@ -38,17 +42,16 @@ git clone https://github.com/ahvin2020/claude-plugins ~/dev/claude-plugins
 After editing a skill in the source clone:
 
 1. Edit the `SKILL.md`.
-2. **Bump the version** in BOTH `plugins/kelvin/.claude-plugin/plugin.json` and
+2. **Bump the version** in BOTH `plugins/session-kit/.claude-plugin/plugin.json` and
    `.claude-plugin/marketplace.json` (keep them in sync).
 3. `git push`.
 4. Pull it into the runtime:
    ```sh
-   claude plugin marketplace update kelvin   # refresh the catalog first
-   claude plugin update kelvin@kelvin         # note: the @marketplace form is required
+   claude plugin marketplace update session-kit   # refresh the catalog first
+   claude plugin update session-kit               # apply the update
    ```
    (or, inside Claude Code, `/plugin marketplace update` then update the plugin). Restart
-   the session to apply. Plain `claude plugin update kelvin` fails with "not found" — use
-   `kelvin@kelvin`.
+   the session to apply.
 
 ## Editing & adding skills — the two-copy model
 
@@ -60,9 +63,9 @@ There are two copies of every skill and it matters which you touch:
   is what actually loads in sessions. Never hand-edit it; it gets overwritten on update.
 
 **Modify a skill:** edit its `SKILL.md` in the source repo, bump the version (both
-manifests), push, `claude plugin marketplace update kelvin` then `claude plugin update kelvin@kelvin`.
+manifests), push, `claude plugin marketplace update session-kit` then `claude plugin update session-kit`.
 
-**Add a new skill:** create `plugins/kelvin/skills/<name>/SKILL.md`. Skills are
+**Add a new skill:** create `plugins/session-kit/skills/<name>/SKILL.md`. Skills are
 **auto-discovered** from the skills dir — you do **not** need to edit `marketplace.json`
 or `plugin.json` to register a new skill (bump the plugin version so the update is picked
 up). Write a strong `description:` with **"Triggered when the user mentions: …"** cues so
@@ -72,7 +75,7 @@ the skill model-invokes on natural phrasing, not just its slash command.
 plugin dir, no install/push needed:
 
 ```sh
-claude --plugin-dir ~/dev/claude-plugins/plugins/kelvin
+claude --plugin-dir ~/dev/claude-plugins/plugins/session-kit
 ```
 
 and inside the session run `/reload-plugins` after each edit to pick it up.
@@ -80,6 +83,6 @@ and inside the session run `/reload-plugins` after each edit to pick it up.
 **Validate manifests:**
 
 ```sh
-claude plugin validate ~/dev/claude-plugins/plugins/kelvin   # the plugin
-claude plugin validate ~/dev/claude-plugins                  # the marketplace
+claude plugin validate ~/dev/claude-plugins/plugins/session-kit   # the plugin
+claude plugin validate ~/dev/claude-plugins                       # the marketplace
 ```

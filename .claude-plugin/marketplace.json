@@ -1,10 +1,10 @@
 {
-  "name": "kelvin",
+  "name": "session-kit",
   "owner": { "name": "Kelvin" },
-  "description": "Personal cross-project session/config skills: dream, reflect, handoff, cleanup",
+  "description": "Session-lifecycle and config-hygiene skills for Claude Code: dream, reflect, handoff, cleanup",
   "plugins": [
-    { "name": "kelvin", "source": "./plugins/kelvin",
-      "description": "Personal cross-project session/config skills: dream, reflect, handoff, cleanup",
-      "version": "1.0.1" }
+    { "name": "session-kit", "source": "./plugins/session-kit",
+      "description": "Session-lifecycle and config-hygiene skills for Claude Code: dream, reflect, handoff, cleanup",
+      "version": "2.0.0" }
   ]
 }
