@@ -47,11 +47,12 @@ After editing a skill in the source clone:
 3. `git push`.
 4. Pull it into the runtime:
    ```sh
-   claude plugin marketplace update session-kit   # refresh the catalog first
-   claude plugin update session-kit               # apply the update
+   claude plugin marketplace update session-kit       # refresh the catalog first
+   claude plugin update session-kit@session-kit       # note: the @marketplace form is required
    ```
    (or, inside Claude Code, `/plugin marketplace update` then update the plugin). Restart
-   the session to apply.
+   the session to apply. Plain `claude plugin update session-kit` fails with "not found" —
+   use `session-kit@session-kit`.
 
 ## Editing & adding skills — the two-copy model
 
@@ -63,7 +64,7 @@ There are two copies of every skill and it matters which you touch:
   is what actually loads in sessions. Never hand-edit it; it gets overwritten on update.
 
 **Modify a skill:** edit its `SKILL.md` in the source repo, bump the version (both
-manifests), push, `claude plugin marketplace update session-kit` then `claude plugin update session-kit`.
+manifests), push, `claude plugin marketplace update session-kit` then `claude plugin update session-kit@session-kit`.
 
 **Add a new skill:** create `plugins/session-kit/skills/<name>/SKILL.md`. Skills are
 **auto-discovered** from the skills dir — you do **not** need to edit `marketplace.json`
