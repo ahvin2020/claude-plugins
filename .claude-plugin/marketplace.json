@@ -1,0 +1,10 @@
+{
+  "name": "kelvin",
+  "owner": { "name": "Kelvin" },
+  "description": "Personal cross-project session/config skills: dream, reflect, handoff, cleanup",
+  "plugins": [
+    { "name": "kelvin", "source": "./plugins/kelvin",
+      "description": "Personal cross-project session/config skills: dream, reflect, handoff, cleanup",
+      "version": "1.0.0" }
+  ]
+}

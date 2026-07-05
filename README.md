@@ -1,0 +1,82 @@
+# kelvin — personal Claude Code plugin
+
+A private Claude Code plugin marketplace bundling four generic, self-adapting
+session/config skills that work in **any** project with zero per-project config:
+
+| Skill | Invoke | What it does |
+|---|---|---|
+| **dream** | `/kelvin:dream` | Config hygiene — consolidate + prune always-loaded context (memory, rules, CLAUDE.md, DOE cross-refs). Propose-then-confirm. |
+| **reflect** | `/kelvin:reflect` | Capture durable session learnings into project memory, mirroring the repo's existing memory convention. Propose-then-confirm. |
+| **handoff** | `/kelvin:handoff` | Write a dated `SESSION_HANDOFF` doc (git-driven, honest) for the next session. |
+| **cleanup** | `/kelvin:cleanup` | Maintainability sweep — infer layout + test/build cmd, read-only audit, prioritized report, then apply only confirmed behavior-preserving fixes. |
+
+Marketplace name: `kelvin`. Plugin name: `kelvin`. So the install target is
+`kelvin@kelvin` and skills invoke as `/kelvin:dream`, `/kelvin:reflect`, etc. All four
+are also model-invoked from their `description:` trigger cues (e.g. saying "let's do a
+handoff" fires `handoff`).
+
+---
+
+## Install (any machine)
+
+```sh
+claude plugin marketplace add ahvin2020/claude-plugins
+claude plugin install kelvin@kelvin
+```
+
+That's it — the skills are now available in every project. The plugin is fetched into
+Claude Code's own runtime cache; you do **not** need a local clone to use it.
+
+An editable-source clone is **optional**, only needed if you want to edit the skills:
+
+```sh
+git clone https://github.com/ahvin2020/claude-plugins ~/dev/claude-plugins
+```
+
+## Update loop
+
+After editing a skill in the source clone:
+
+1. Edit the `SKILL.md`.
+2. **Bump the version** in BOTH `plugins/kelvin/.claude-plugin/plugin.json` and
+   `.claude-plugin/marketplace.json` (keep them in sync).
+3. `git push`.
+4. Pull it into the runtime:
+   ```sh
+   claude plugin update kelvin
+   ```
+   (or, inside Claude Code, `/plugin marketplace update` then update the plugin).
+
+## Editing & adding skills — the two-copy model
+
+There are two copies of every skill and it matters which you touch:
+
+- **Editable source** — this repo (`~/dev/claude-plugins/…`). This is what you edit and
+  push. Nothing here affects a running session until it's published + pulled.
+- **Runtime cache** — Claude Code's internal copy, populated by `install`/`update`. This
+  is what actually loads in sessions. Never hand-edit it; it gets overwritten on update.
+
+**Modify a skill:** edit its `SKILL.md` in the source repo, bump the version (both
+manifests), push, `claude plugin update kelvin`.
+
+**Add a new skill:** create `plugins/kelvin/skills/<name>/SKILL.md`. Skills are
+**auto-discovered** from the skills dir — you do **not** need to edit `marketplace.json`
+or `plugin.json` to register a new skill (bump the plugin version so the update is picked
+up). Write a strong `description:` with **"Triggered when the user mentions: …"** cues so
+the skill model-invokes on natural phrasing, not just its slash command.
+
+**Test a change locally before publishing** — point Claude Code straight at the source
+plugin dir, no install/push needed:
+
+```sh
+claude --plugin-dir ~/dev/claude-plugins/plugins/kelvin
+```
+
+and inside the session run `/reload-plugins` after each edit to pick it up.
+
+**Validate manifests:**
+
+```sh
+claude plugin validate ~/dev/claude-plugins/plugins/kelvin   # the plugin
+claude plugin validate ~/dev/claude-plugins                  # the marketplace
+```
