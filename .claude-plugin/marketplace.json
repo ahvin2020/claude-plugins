@@ -5,6 +5,6 @@
   "plugins": [
     { "name": "session-kit", "source": "./plugins/session-kit",
       "description": "Session-lifecycle and config-hygiene skills for Claude Code: dream, reflect, handoff, cleanup",
-      "version": "2.0.0" }
+      "version": "2.1.0" }
   ]
 }

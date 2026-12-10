@@ -34,6 +34,18 @@ Read config in parallel and produce a compact summary, **one line per entry**, g
    - **removal**: stale / finished / contradictory; orphans both directions (MEMORY.md pointer with no file; memory file not indexed).
    - **consolidation**: cluster **duplicate/overlapping** files (merge candidates — name the cluster); mark **verbose** entries that could compress to their durable core; mark **finished-project** memories that could collapse to a one-line pointer.
    Use mtime as a *signal* only — judge by content, not age.
+
+   **Staleness audit — run it first, every time.** A skim of the index and the `project-*` files
+   misses memories that are still worded as current but describe things that are gone. Run
+   `python3 <this skill's dir>/staleness_audit.py` from the repo root (read-only; prints JSON) and
+   act on all three lists, across **every** memory type, not just projects:
+   - `dead_paths` — a memory cites a repo path that no longer exists. Decide per hit: the memory is
+     stale (flag compress/remove), or only its example link is dead (`⚠ worth a look`).
+   - `deleted` — code removed from git *after* the memory was written that the memory still
+     describes as live. Almost always stale: flag it.
+   - `conflicts` — a "never/don't" rule whose target is named again in a newer memory, with the newer
+     line quoted. Read each pair and flag only real contradictions (newer practice overrides the old
+     absolute → propose narrowing the old rule). Most pairs are just cross-references: drop them silently.
 2. **Hooks** — parse the `hooks` block of each settings file (global + project). One line each: `event · matcher · command`. Flag hooks whose script file is missing on disk.
 3. **Skills** — every dir under `~/.claude/skills/` and `.claude/skills/`: `name — description`. Flag skills with empty SKILL.md or a pointer whose target file is gone.
 4. **Rules** — each file under `.claude/rules/`. Flag rules superseded by a MEMORY.md pointer ("now lives in…"), contradicted by another rule, **overlapping/mergeable** with another rule, or referencing dead paths.
