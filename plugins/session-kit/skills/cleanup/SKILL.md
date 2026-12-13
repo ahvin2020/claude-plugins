@@ -1,9 +1,9 @@
 ---
 name: cleanup
-description: "Whole-codebase maintainability sweep — infer the repo's layout and test/build command, run a read-only parallel audit for duplication, monoliths, misplaced files, and dead code, turn findings into one prioritized report, then on explicit confirmation apply only behavior-preserving fixes and verify. Triggered when the user mentions: cleanup, tidy code, dedupe, reduce duplication, refactor audit, maintainability sweep, dead code, tidy codebase, no monoliths. NEVER changes code before the user confirms the report."
+description: "Whole-codebase maintainability sweep — infer the repo's layout and test/build command, run a read-only parallel audit for duplication, monoliths, misplaced files, dead code, and rules kept as prose that a script could enforce, turn findings into one prioritized report, then on explicit confirmation apply only behavior-preserving fixes and verify. Triggered when the user mentions: cleanup, tidy code, dedupe, reduce duplication, refactor audit, maintainability sweep, dead code, tidy codebase, no monoliths, memory to script, script instead of memory. NEVER changes code before the user confirms the report."
 allowed-tools: Read Bash Edit Write Agent TodoWrite
 metadata:
-  version: 1.0.0
+  version: 1.1.0
   author: Kelvin
 ---
 
@@ -20,12 +20,16 @@ Look at the repo and establish, from evidence:
    `frontend/src/`, `executors/`, `lib/`). Use `git ls-files | ...`, the presence of
    `package.json` / `pyproject.toml` / `go.mod`, and the actual directory tree. These become the
    audit scopes — one agent per cohesive area, not one per micro-folder.
-2. **Test / build command** — detect what's actually present and would prove behavior is preserved:
+2. **Rule-bearing prose** — where the project keeps instructions to the model: `CLAUDE.md`,
+   `.claude/rules/`, the auto-memory folder (`~/.claude/projects/<project>/memory/`), any repo
+   `memory/` or style-guide folder, directives. These get their own audit scope (Phase 1, "Prose
+   that should be a script"); split it across agents if it is large.
+3. **Test / build command** — detect what's actually present and would prove behavior is preserved:
    `pytest` (or `.venv/bin/pytest` if a venv exists), `npm test` / `npm run build` /
    `npx tsc --noEmit` (from `package.json` scripts + a `tsconfig.json`), `go test ./...`, `cargo test`,
    or — for a DOE repo — running the affected executors. Pick the cheapest command that exercises the
    changed code. If nothing exists, say so and fall back to targeted manual verification.
-3. **DOE chain?** — note whether a Directive-Orchestrator-Executor chain exists
+4. **DOE chain?** — note whether a Directive-Orchestrator-Executor chain exists
    (`directives/` **and** `orchestrators/` **and** `executors/` all present). If so, cross-reference
    integrity (command → directive/orchestrator → executor) is part of the audit, and the "test
    command" may be running executors rather than a unit-test runner.
@@ -56,6 +60,17 @@ Phase 0. Each agent hunts, with **file:line evidence**, ranked high/medium/low:
   value that has drifted between copies.
 - If a DOE chain exists: **broken cross-references** (command → missing directive/orchestrator;
   orchestrator → missing executor).
+- **Prose that should be a script** — a rule in memory, `.claude/rules/`, `CLAUDE.md`, a
+  directive or a style guide that describes something a script could check or do itself: a regex
+  or banned-phrase list, a number or threshold, a format or naming rule, a file-placement rule, a
+  fixed command sequence, a "always run X before Y". Prose only works if the model reads it, recalls
+  it and applies it every time; a script works every time and costs no context. For each candidate,
+  grep for an existing validator/hook/executor that already enforces it (then the prose is a
+  duplicate → shrink it to a pointer), else name the cheapest mechanism: a check in an existing
+  validator > a flag on an existing script > a hook (`.claude/hooks/`, PreToolUse to block,
+  PostToolUse to check after a write) > a new script. Leave as prose only what needs judgment
+  (taste, tone, "is this claim fair"). Give the memory file:line, the mechanism, and what the prose
+  shrinks to once the script exists.
 - End each agent with a CLEAN list (what was checked and is fine) so coverage is known.
 
 Audit agents READ ONLY — they never edit.
@@ -64,7 +79,8 @@ Audit agents READ ONLY — they never edit.
 
 Synthesize the agent findings into **one prioritized, numbered report**, grouped by finding type:
 (1) correctness-adjacent / invariant risks first, (2) duplication worth collapsing, (3) monolith
-verdicts, (4) misplaced/dead code, (5) hygiene quick wins, (6) what came back clean. For each item give
+verdicts, (4) misplaced/dead code, (5) prose to convert into scripts (already-enforced duplicates
+first: those only need the prose shrunk), (6) hygiene quick wins, (7) what came back clean. For each item give
 file:line evidence and the proposed fix. Propose an attack order.
 
 **Verify audit claims against the code yourself before trusting them — this is the whole game.** Audit
@@ -95,6 +111,11 @@ Ordering and safety:
 - **Behavior-preserving.** No threshold/weight/rule VALUE changes; no visual redesign. If a drift
   correction legitimately changes output, call it out explicitly.
 - Obey every Phase 0.5 guardrail — especially: run any tests on a throwaway/test DB, never the live one.
+- **Prose → script conversions:** build the check, give it a test (one input it must flag, one it
+  must pass), wire it in (validator, hook registration in settings, or orchestrator step), run it
+  on a real past output to confirm it fires where the prose rule would have — and only then shrink
+  the prose to a one-line pointer to the script. Never remove the prose before the script is live.
+  A hook that blocks is a behavior change: call it out.
 
 For a large fix load you MAY delegate implementation waves to `model: opus` subagents. Rules if you do:
 each agent prompt is SELF-CONTAINED (findings with file:line, exact tasks, the Phase 0.5 constraints,
