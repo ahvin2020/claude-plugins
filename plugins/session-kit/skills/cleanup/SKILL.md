@@ -3,7 +3,7 @@ name: cleanup
 description: "Whole-codebase maintainability sweep — infer the repo's layout and test/build command, run a read-only parallel audit for duplication, monoliths, misplaced files, dead code, and rules kept as prose that a script could enforce, turn findings into one prioritized report, then on explicit confirmation apply only behavior-preserving fixes and verify. Triggered when the user mentions: cleanup, tidy code, dedupe, reduce duplication, refactor audit, maintainability sweep, dead code, tidy codebase, no monoliths, memory to script, script instead of memory. NEVER changes code before the user confirms the report."
 allowed-tools: Read Bash Edit Write Agent TodoWrite
 metadata:
-  version: 1.1.0
+  version: 1.1.1
   author: Kelvin
 ---
 
@@ -111,11 +111,26 @@ Ordering and safety:
 - **Behavior-preserving.** No threshold/weight/rule VALUE changes; no visual redesign. If a drift
   correction legitimately changes output, call it out explicitly.
 - Obey every Phase 0.5 guardrail — especially: run any tests on a throwaway/test DB, never the live one.
-- **Prose → script conversions:** build the check, give it a test (one input it must flag, one it
-  must pass), wire it in (validator, hook registration in settings, or orchestrator step), run it
-  on a real past output to confirm it fires where the prose rule would have — and only then shrink
-  the prose to a one-line pointer to the script. Never remove the prose before the script is live.
-  A hook that blocks is a behavior change: call it out.
+- **Prose → script conversions** — the goal is to make the project better, never to break it:
+  1. **Reproduce the incident first.** Find the output that made someone write the rule; the check
+     must fire on it. If the data the check reads can't see the failure (e.g. a metadata check for
+     something only the edit knows), drop the conversion and keep the prose.
+  2. **New checks start warn-only.** A new check that fails a gate or a hook that blocks is a
+     behavior change: ship it as a warning, list it somewhere one edit can promote it, and promote
+     only after it has run clean on new work.
+  3. **Old vs new on every real past output.** Run the pre-change and post-change versions over all
+     the real outputs the check would see; the pass/fail verdict must be identical for every one.
+     **Read every new finding** — a regex is usually broader than the rule it came from.
+  4. **Run changed executors for real** when the call is free and read-only (no paid API, no
+     writes); otherwise add a fallback to the old behavior and say it is untested.
+  5. Test it (one input it must flag, one it must pass), wire it in, and only then shrink the prose
+     to a one-line pointer. Never remove the prose before the script is live — and keep prose that
+     *prevents* a mistake at write time (e.g. a banned-word list a drafter reads), even when a
+     script also catches it afterwards.
+- **No zero-benefit deletions.** Propose deleting a working file only when deleting fixes something
+  (wrong behavior, real confusion). "Unused" alone is not a reason; the edit to remove it is risk.
+- **Decide, don't delegate risk.** Only bring the user a choice that is genuinely theirs (taste,
+  scope, which of two conflicting rules is current). Don't offer options you would not recommend.
 
 For a large fix load you MAY delegate implementation waves to `model: opus` subagents. Rules if you do:
 each agent prompt is SELF-CONTAINED (findings with file:line, exact tasks, the Phase 0.5 constraints,
