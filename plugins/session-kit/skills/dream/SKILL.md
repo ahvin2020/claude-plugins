@@ -46,6 +46,22 @@ Read config in parallel and produce a compact summary, **one line per entry**, g
    - `conflicts` — a "never/don't" rule whose target is named again in a newer memory, with the newer
      line quoted. Read each pair and flag only real contradictions (newer practice overrides the old
      absolute → propose narrowing the old rule). Most pairs are just cross-references: drop them silently.
+
+   **Map the clusters, then read every file — fan out when the dir is big.** Run
+   `python3 <this skill's dir>/cluster_map.py` from the repo root (read-only JSON): it assigns each
+   memory file to the index that points at it (MEMORY.md sections, plus sub-index files such as
+   `index-*.md`), and lists `orphan_files` and `dead_pointers` (both feed the removal flags above).
+   A skim from the main thread misses contradictions buried inside files. So once the memory dir has
+   more than ~40 files or ~100 KB, spawn one **read-only auditor subagent per cluster**, all in one
+   message (cheaper tier such as `sonnet`; merge small clusters so there are 3–5 agents of up to
+   ~70 files each). Grouping by index keeps likely duplicates in the same agent's view.
+   Brief each one **by path**: its cluster's file list, this SKILL.md (Phases 1–2), and the staleness
+   JSON saved to a scratch file. Each agent reads every file in full and greps the repo before calling
+   a memory redundant (a directive, rule, executor or code constant that already records it → compress
+   to a pointer or remove). It writes its numbered proposals plus a worth-a-look list to a scratch file
+   and returns only the path. The main thread then merges the reports into **one** list (prefix item
+   IDs per cluster, drop duplicate items where two clusters flagged the same file), so the user
+   approves one list.
 2. **Hooks** — parse the `hooks` block of each settings file (global + project). One line each: `event · matcher · command`. Flag hooks whose script file is missing on disk.
 3. **Skills** — every dir under `~/.claude/skills/` and `.claude/skills/`: `name — description`. Flag skills with empty SKILL.md or a pointer whose target file is gone.
 4. **Rules** — each file under `.claude/rules/`. Flag rules superseded by a MEMORY.md pointer ("now lives in…"), contradicted by another rule, **overlapping/mergeable** with another rule, or referencing dead paths.
@@ -78,6 +94,17 @@ Rules:
 ## Phase 3 — Execute confirmed only
 
 Act on **only** the numbers the user confirmed. Show **before/after** for each:
+
+**Back up first.** The memory dir is usually not under git: tar it to a dated archive outside
+the dir before the first edit, and name the archive in the final summary.
+
+**Applying a fanned-out audit.** Send each confirmed item list back to the auditor agent that
+proposed it (it already holds those files), so the main thread doesn't re-read them. Each agent edits
+only the files in its own cluster. It does **not** touch `MEMORY.md`, or index files and cross-links
+owned by another cluster, because parallel writers would overwrite each other. It reports back: what
+it did per item, the `MEMORY.md` lines to delete or rewrite, and the `[[link]]` repoints needed
+outside its cluster. The main thread applies those at the end in one pass, then re-runs
+`cluster_map.py` and the staleness audit; both must show no dead pointers or orphans.
 
 - **remove (memory)** — hard-delete the `*.md` file AND remove its `MEMORY.md` pointer line entirely. No provenance/retired entry.
 - **remove (hook)** — edit the relevant `settings.json` to drop the entry; show JSON before/after. Deleting the now-orphaned script in `.claude/hooks/` is a **separate** confirm.
