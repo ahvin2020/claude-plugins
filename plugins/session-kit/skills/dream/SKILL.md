@@ -32,6 +32,13 @@ Read config in parallel and produce a compact summary, **one line per entry**, g
 
 1. **Memory** — read `MEMORY.md`, `ls -lt` the memory dir, and skim the files. Flag for:
    - **removal**: stale / finished / contradictory; orphans both directions (MEMORY.md pointer with no file; memory file not indexed).
+   - **one-off (still true, never used again)**: the lesson is tied to one past instance — one video,
+     card, file or client; a bug since fixed in code (the code is now the record); a one-time setup or
+     migration step; a dated decision whose occasion has passed. **Test:** name a concrete *future*
+     task where loading this memory changes what Claude does. Can't name one → flag `[remove:memory]`.
+     If it holds a reusable rule buried in instance detail → `[compress:memory]` to the rule. Don't
+     confuse *said once* with *applies once*: a preference the user stated a single time is still
+     durable if it governs future work.
    - **consolidation**: cluster **duplicate/overlapping** files (merge candidates — name the cluster); mark **verbose** entries that could compress to their durable core; mark **finished-project** memories that could collapse to a one-line pointer.
    Use mtime as a *signal* only — judge by content, not age.
 

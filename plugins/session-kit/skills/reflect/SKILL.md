@@ -29,6 +29,12 @@ Apply the memory-worthiness filter — **skip**:
 - anything already captured in code, git history, `CLAUDE.md`, a rule, or an existing memory file
 - conversation-only detail that won't matter next session
 - restating what the repo already records
+- **one-off learnings** — true, but tied to this one task: a fix specific to one video/card/file/client,
+  a bug you fixed in code this session (the code is the record now), a one-time setup or migration step,
+  a decision whose occasion has passed. **Test:** name a concrete *future* task where loading this memory
+  changes what Claude does. Can't name one → skip it. If a one-off hides a general rule, save the rule
+  without the instance detail. *Said once* is not *applies once*: a correction the user gave a single
+  time is still worth saving if it governs future work.
 
 If the user asks to remember something the repo already records, capture instead *what was non-obvious about it*.
 
