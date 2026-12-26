@@ -60,7 +60,7 @@ Read config in parallel and produce a compact summary, **one line per entry**, g
    `index-*.md`), and lists `orphan_files` and `dead_pointers` (both feed the removal flags above).
    A skim from the main thread misses contradictions buried inside files. So once the memory dir has
    more than ~40 files or ~100 KB, spawn one **read-only auditor subagent per cluster**, all in one
-   message (standard-level model, `sonnet` in Claude Code; merge small clusters so there are 3–5 agents of up to
+   message (lite-level model, `sonnet` in Claude Code; merge small clusters so there are 3–5 agents of up to
    ~70 files each). Grouping by index keeps likely duplicates in the same agent's view.
    Brief each one **by path**: its cluster's file list, this SKILL.md (Phases 1–2), and the staleness
    JSON saved to a scratch file. Each agent reads every file in full and greps the repo before calling

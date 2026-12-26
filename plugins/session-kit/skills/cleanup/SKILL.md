@@ -132,7 +132,7 @@ Ordering and safety:
 - **Decide, don't delegate risk.** Only bring the user a choice that is genuinely theirs (taste,
   scope, which of two conflicting rules is current). Don't offer options you would not recommend.
 
-For a large fix load you MAY delegate implementation waves to deep-level subagents (`model: opus` in Claude Code). Rules if you do:
+For a large fix load you MAY delegate implementation waves to standard-level subagents (`model: opus` in Claude Code). Rules if you do:
 each agent prompt is SELF-CONTAINED (findings with file:line, exact tasks, the Phase 0.5 constraints,
 the verification command, report format); agents do NOT commit; agents whose test runs would race each
 other run sequentially while independent tracks (e.g. a typecheck-only frontend track vs a Python
