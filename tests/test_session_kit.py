@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests for the session-kit scripts, each on a throwaway git repo. Run: python3 tests/test_session_kit.py"""
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -50,12 +51,31 @@ class UnusedCode(unittest.TestCase):
             "web/a.ts": "export function usedTs() { return 1 }\nexport function deadTs() { return 2 }\n",
             "web/b.ts": "import { usedTs } from './a'\nconsole.log(usedTs())\n",
         })
-        cls.code, cls.out = run("cleanup/unused_code.py", cwd=root)
+        cls.logs = Path(tempfile.mkdtemp(dir=root.parent))
+        cd = {"cwd": str(root.resolve())}
+        said = lambda ts, cmd, **kw: json.dumps({"timestamp": ts, **kw, "message": {"content": [{"input": {"command": cmd}}]}})
+        (cls.logs / "s.jsonl").write_text("\n".join([
+            said("2026-01-02T12:00:00Z", "cd x && python3 app/tool.py --go", **cd),
+            said("2026-01-03T12:00:00Z", "python3 -u app/tool.py", **cd),
+            said("2026-01-09T12:00:00Z", "python3 app/tool.py --help", **cd),            # looking, not using
+            said("2026-01-09T12:00:00Z", "cat app/tool.py; edit('app/tool.py', 1)", **cd),
+            said("2026-01-09T12:00:00Z", "python3 old_lib.py", cwd="/another/repo"),      # same name, another repo
+        ]))
+        (cls.logs / "zsh_history").write_text(": 1767441600:0;ls\n")
+        cls.code, cls.out = run("cleanup/unused_code.py", "--history", cls.logs, "--history", cls.logs / "zsh_history", cwd=root)
         cls.unused = {r["name"] for r in cls.out["unused_symbols"]}
 
     @classmethod
     def tearDownClass(cls):
         cls.tmp.cleanup()
+        shutil.rmtree(cls.logs)
+
+    def test_last_run(self):
+        runs = {r["file"]: r["last_run"] for k in ("run_by_hand", "only_in_docs") for r in self.out[k] if "file" in r}
+        self.assertEqual(runs["app/tool.py"], {"last": "2026-01-03", "times": 2, "by": "AI session"})
+        self.assertIsNone(runs["app/documented.py"])
+        self.assertIsNone(runs["app/old_lib.py"])
+        self.assertEqual(self.out["history"]["files"], 2)
 
     def test_dead_code_is_listed(self):
         self.assertEqual(self.code, 0)

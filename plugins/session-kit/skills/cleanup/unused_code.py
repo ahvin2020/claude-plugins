@@ -9,7 +9,8 @@ and whole code files. It searches for names, it does not run anything, so every 
   unused_files     no other code imports or names the file
   run_by_hand      same, but the file is a runnable script: someone may start it themselves
   only_in_docs     only a document (.md) names it: still documented, or the document is out of date
-Each hit has `check` when something could still reach it without naming it.
+Each hit has `check` when something could still reach it without naming it. Each whole file has `last_run`: when a person
+or an AI chat last ran it on this machine (last_runs.py), null when no run was found since `history.since`.
 
 What it cannot see: a name that is also used for something else (it stays silent), a name built from
 pieces at run time, use from another repo. An import on its own does not count as use.
@@ -17,9 +18,12 @@ Left out on purpose: methods of a class with a parent class, and `pytest_*` hook
 
 Usage: python3 unused_code.py [--repo DIR] [--exclude PREFIX ...]
   --exclude  folders that hold outputs, data or generated copies, not code (repeatable)
+  --history  where to look for past runs, instead of this machine's terminal history and AI sessions (repeatable)
 Prints JSON. Exit 0 always (it is a report, not a gate).
 """
 import argparse, ast, collections, hashlib, io, json, os, re, subprocess, tokenize
+
+from last_runs import last_runs
 
 JS = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")
 CODE = (".py", *JS, ".sh", ".html", ".css", ".json", ".toml", ".yml", ".yaml", ".cfg", ".ini", ".plist")
@@ -102,7 +106,7 @@ class PyFile:
         self.defs.append((node.name, node.lineno, node.end_lineno, kind))
 
 
-def scan(repo, exclude=()):
+def scan(repo, exclude=(), history=None):
     keep = lambda f: f and not SKIP_DIRS.search(f) and not any(f.startswith(x.rstrip("/") + "/") for x in exclude)
     tracked = [f for f in git(repo, "ls-files").splitlines() if keep(f)]
     new = [f for f in git(repo, "ls-files", "-o", "--exclude-standard").splitlines() if keep(f)]
@@ -233,6 +237,11 @@ def scan(repo, exclude=()):
         runnable = py[f].runnable if f in py else text[f].startswith("#!")
         out["run_by_hand" if runnable else "only_tests" if tests else "only_in_docs" if cited else "unused_files"].append(row)
 
+    rows = [r for k in ("unused_files", "run_by_hand", "only_tests", "only_in_docs") for r in out[k] if "file" in r]
+    past = last_runs(repo, [r["file"] for r in rows], history)
+    for r in rows:
+        r["last_run"] = past["runs"][r["file"]]
+    out["history"] = past["searched"]
     out["scanned"] = {"files": len(text), "definitions": n_defs, "excluded": list(exclude)}
     out["counts"] = {k: len(v) for k, v in out.items() if isinstance(v, list)}
     return out
@@ -242,9 +251,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--repo", default=os.getcwd())
     ap.add_argument("--exclude", action="append", default=[], metavar="PREFIX")
+    ap.add_argument("--history", action="append", metavar="DIR_OR_FILE")
     a = ap.parse_args()
     repo = git(a.repo, "rev-parse", "--show-toplevel").strip() or os.path.abspath(a.repo)
-    print(json.dumps(scan(repo, a.exclude), indent=1, ensure_ascii=False))
+    print(json.dumps(scan(repo, a.exclude, a.history), indent=1, ensure_ascii=False))
 
 
 if __name__ == "__main__":
