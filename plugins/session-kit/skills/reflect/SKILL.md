@@ -3,7 +3,7 @@ name: reflect
 description: "At the end of a session, capture what was learned and save it to project memory in the existing format. Triggered when the user mentions: reflect, save what we learned, capture session learnings, remember this session, write this to memory, what did we learn. Proposes candidate memories and waits for confirmation before writing."
 allowed-tools: Read Bash Edit Write
 metadata:
-  version: 1.0.0
+  version: 1.1.0
   author: Kelvin
 ---
 
@@ -23,18 +23,35 @@ Classify each memory by the type taxonomy the existing files already use. A comm
 
 ## Phase 1 — Scan the session
 
-Review this session's conversation and pull out learnings that are **durable and reusable** across future sessions. Good candidates: a correction the user gave, an approach they confirmed, a new project fact or decision, a reusable reference (tool, URL, verified figure).
+Review this session's conversation and pull out what passes the test below.
 
-Apply the memory-worthiness filter — **skip**:
-- anything already captured in code, git history, `CLAUDE.md`, a rule, or an existing memory file
-- conversation-only detail that won't matter next session
-- restating what the repo already records
-- **one-off learnings** — true, but tied to this one task: a fix specific to one video/card/file/client,
-  a bug you fixed in code this session (the code is the record now), a one-time setup or migration step,
-  a decision whose occasion has passed. **Test:** name a concrete *future* task where loading this memory
-  changes what Claude does. Can't name one → skip it. If a one-off hides a general rule, save the rule
-  without the instance detail. *Said once* is not *applies once*: a correction the user gave a single
-  time is still worth saving if it governs future work.
+<!-- worth-saving:start (a background learning hook may keep a copy of this block: change it here, then copy it there) -->
+An item is worth saving only when **all four** hold:
+
+1. **It will be used again, often.** It applies to a kind of work that keeps coming back (every script,
+   every upload, every release), so it would change the next one. A rule for one sub-type (one kind of
+   video, product or chart) passes only if the user makes that sub-type most months; otherwise it fails.
+   Name the command, file or task where it next applies and what would go wrong there without it. "Might
+   be useful one day" fails.
+2. **The user said it.** It rests on their correction, instruction or explicit approval. A lesson you
+   drew yourself from how one piece turned out fails.
+3. **It holds beyond this case.** A fix to one piece, which you would have to reword to make it sound like
+   a rule, fails: they corrected that piece, they did not set a rule. Take away the names of today's
+   video, client, product, card or bug: if no instruction is left, it fails. If a general rule is left,
+   save only that rule.
+4. **It is written nowhere yet.** Not in memory, a rule, a doc, code or git history. A look, default,
+   check or fix built into code this session is already recorded by the code.
+
+*Said once* is not *applies once*: a correction given a single time passes if it governs future work.
+
+These fail even when true and new: project status and open to-dos; prices, rates and product facts (they
+go stale, look them up again); test, audit or measurement results; ideas or features turned down; how one
+script, client or campaign was handled; one-time setup or migration steps; promises about how you will
+report or explain things; a small extra detail on a rule that already exists.
+
+There is no limit on how many items to offer and no number to aim for. Offer every one that passes. Many
+sessions have none, and then the right answer is none.
+<!-- worth-saving:end -->
 
 If the user asks to remember something the repo already records, capture instead *what was non-obvious about it*.
 
@@ -52,9 +69,11 @@ Present a **numbered list** of candidate writes. For each:
 N. [create|update] <filename.md> · type:<type>
    description: "<one-line>"
    body preview: <1–2 lines of what it will say>
+   next used: <the command, file or task where it next applies, and what goes wrong without it>
 ```
 
-Then ask which to save and **STOP**. Write nothing yet.
+If nothing passed Phase 1, say so in one line and stop: never fill the list. Otherwise ask which to save
+and **STOP**. Write nothing yet.
 
 ## Phase 4 — Write confirmed only
 

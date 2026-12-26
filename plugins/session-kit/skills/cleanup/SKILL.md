@@ -1,9 +1,9 @@
 ---
 name: cleanup
-description: "Whole-codebase maintainability sweep — infer the repo's layout and test/build command, run a read-only parallel audit for duplication, monoliths, misplaced files, dead code, and rules kept as prose that a script could enforce, turn findings into one prioritized report, then on explicit confirmation apply only behavior-preserving fixes and verify. Triggered when the user mentions: cleanup, tidy code, dedupe, reduce duplication, refactor audit, maintainability sweep, dead code, tidy codebase, no monoliths, memory to script, script instead of memory. NEVER changes code before the user confirms the report."
+description: "Whole-codebase maintainability sweep — infer the repo's layout and test/build command, run a read-only parallel audit for duplication, monoliths, misplaced files, dead code, and rules kept as prose that a script could enforce, turn findings into one prioritized report, then on explicit confirmation apply only behavior-preserving fixes and verify. Triggered when the user mentions: cleanup, tidy code, dedupe, reduce duplication, refactor audit, maintainability sweep, dead code, unused code, unused files, tidy codebase, no monoliths, memory to script, script instead of memory. NEVER changes code before the user confirms the report."
 allowed-tools: Read Bash Edit Write Agent TodoWrite
 metadata:
-  version: 1.1.1
+  version: 1.2.0
   author: Kelvin
 ---
 
@@ -53,7 +53,11 @@ Phase 0. Each agent hunts, with **file:line evidence**, ranked high/medium/low:
   (name the natural split). Don't split cohesive files.
 - **Misplaced code** — wrong layer (a lower layer importing a higher one is an inversion), shared code
   buried in a route/page/leaf folder, helpers that belong in a shared lib.
-- **Dead code** — unused exports/components/endpoints. Cross-check against ALL callers (routes vs
+- **Dead code** — run `python3 <this skill's dir>/unused_code.py` from the repo root once, in the main
+  thread (read-only JSON for Python, JS and TS; `--exclude <prefix>` for output or vendored folders), and
+  give each agent the leads in its scope to verify. It lists `unused_symbols`, `only_tests` (only a test
+  still uses it), `unused_files`, `run_by_hand` and `only_in_docs` (scripts nothing runs: a person may).
+  Also look for what it can't see: unused endpoints, components and CSS. Cross-check against ALL callers (routes vs
   frontend api client, tests, scripts, **and `.claude/hooks/`** — a file "disabled" in config can
   still be invoked by a hook) before calling anything dead.
 - **Invariant drift** — anything that violates the guardrails from Phase 0.5, or a single-source-of-truth
@@ -79,9 +83,16 @@ Audit agents READ ONLY — they never edit.
 
 Synthesize the agent findings into **one prioritized, numbered report**, grouped by finding type:
 (1) correctness-adjacent / invariant risks first, (2) duplication worth collapsing, (3) monolith
-verdicts, (4) misplaced/dead code, (5) prose to convert into scripts (already-enforced duplicates
+verdicts, (4) misplaced code, **unused code** (always
+its own section, below), (5) prose to convert into scripts (already-enforced duplicates
 first: those only need the prose shrunk), (6) hygiene quick wins, (7) what came back clean. For each item give
 file:line evidence and the proposed fix. Propose an attack order.
+
+**Unused code section — always there, even when empty** ("none found, N files scanned"). One line per
+file, its unused names grouped, with line counts and the proof (what you searched and what the hits
+were). Three groups: *nothing uses it*, *only its test uses it*, and *check first* (scripts someone may
+run by hand: give the last change date and ask). The Phase 3 rule against zero-benefit deletions decides
+what to delete, never what to list: flag it all and let the user choose.
 
 **Verify audit claims against the code yourself before trusting them — this is the whole game.** Audit
 findings (especially "dead code") are *leads, not facts*; a single verification pass has turned a claimed
